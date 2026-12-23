@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>e-Khata Sahayak</title>
+  <link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+  <header>
+    <div class="brand">🏠 e-Khata Sahayak <span class="kn">ಇ-ಖಾತಾ ಸಹಾಯಕ</span></div>
+    <div class="tools">
+      <button id="download" title="Download the full LLM log (JSON)">⬇ Log</button>
+      <button id="reset" title="Start a new conversation">New</button>
+      <button id="options" title="Settings">⚙</button>
+    </div>
+  </header>
+  <div id="tabinfo" class="tabinfo"></div>
+  <div id="chain" class="chain" aria-live="polite">
+    <div class="hint">
+      Open the portal tab (<code>npm run portal</code> → http://localhost:8787), then ask me:
+      <div class="chips">
+        <button class="chip">What is this page asking for? Show English labels.</button>
+        <button class="chip">Fill my e-Khata application from my saved details.</button>
+        <button class="chip">Check the status of EK-2026-004211.</button>
+      </div>
+    </div>
+  </div>
+  <div id="watches" class="watches"></div>
+  <form id="ask">
+    <textarea id="input" rows="2" placeholder="Ask about the portal page, fill the form, or check a status…"></textarea>
+    <button id="send" type="submit">Send</button>
+  </form>
+  <script type="module" src="sidepanel.js"></script>
+</body>
+</html>

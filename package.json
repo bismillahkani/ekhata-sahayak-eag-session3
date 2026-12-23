@@ -1,0 +1,18 @@
+{
+  "name": "ekhata-sahayak",
+  "version": "1.0.0",
+  "description": "Agentic Chrome extension that helps file and track an e-Khata application on a Kannada portal (EAG V4 Session 3 assignment). Demo runs on a mock portal with fake data.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "portal": "node mock-portal/server.mjs",
+    "replay": "node scripts/replay-demo.mjs",
+    "live": "node --env-file=.env scripts/run-live.mjs",
+    "zip": "node scripts/make-zip.mjs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "jsdom": "^31.3.0"
+  }
+}

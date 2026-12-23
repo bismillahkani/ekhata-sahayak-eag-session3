@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="kn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ಇ-ಖಾತಾ ಅರ್ಜಿ – ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ (ಅಣಕು ಪೋರ್ಟಲ್)</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="mock-banner" role="note">
+    ಅಣಕು ಪೋರ್ಟಲ್ · MOCK PORTAL FOR A DEMO. This is not a government website and every value on it is fake.
+  </div>
+  <header class="site-header">
+    <div class="emblem" aria-hidden="true">ನ</div>
+    <div>
+      <h1>ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ</h1>
+      <p class="sub">ಕಂದಾಯ ವಿಭಾಗ · ಇ-ಖಾತಾ ಸೇವೆಗಳು</p>
+    </div>
+    <nav>
+      <a href="/" aria-current="page">ಹೊಸ ಅರ್ಜಿ</a>
+      <a href="/status.html">ಅರ್ಜಿಯ ಸ್ಥಿತಿ</a>
+    </nav>
+  </header>
+
+  <main>
+    <h2>ಇ-ಖಾತಾ ಅರ್ಜಿ (ಹೊಸ ಖಾತಾ ನೋಂದಣಿ)</h2>
+
+    <section class="notice" data-notice>
+      <strong>ಅಗತ್ಯ ದಾಖಲೆಗಳು:</strong>
+      ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ (ಫಾರಂ 15/16), ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ, ಮಾಲೀಕರ ಭಾವಚಿತ್ರ.
+      ಸ್ಥಳ ಪರಿಶೀಲನೆಯ ಸಮಯದಲ್ಲಿ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಬೇಕು.
+    </section>
+    <p class="notice small" data-notice>* ಗುರುತಿನ ಕ್ಷೇತ್ರಗಳು ಕಡ್ಡಾಯ. ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ ಬದಲಾವಣೆ ಸಾಧ್ಯವಿಲ್ಲ.</p>
+
+    <form id="ekhata-form" data-ekhata-form novalidate>
+      <fieldset>
+        <legend>ಅರ್ಜಿದಾರರ ವಿವರಗಳು</legend>
+        <div class="row">
+          <label for="fld01">ಅರ್ಜಿದಾರರ ಪೂರ್ಣ ಹೆಸರು *</label>
+          <input id="fld01" name="fld01" type="text" maxlength="80" required>
+        </div>
+        <div class="row">
+          <label for="fld02">ತಂದೆ / ಪತಿಯ ಹೆಸರು *</label>
+          <input id="fld02" name="fld02" type="text" maxlength="80" required>
+        </div>
+        <div class="row">
+          <label for="fld03">ಮೊಬೈಲ್ ಸಂಖ್ಯೆ *</label>
+          <input id="fld03" name="fld03" type="tel" pattern="[6-9][0-9]{9}" title="ಉದಾ: 9876543210" required>
+        </div>
+        <div class="row">
+          <label for="fld04">ಇಮೇಲ್ ವಿಳಾಸ</label>
+          <input id="fld04" name="fld04" type="email" maxlength="120">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>ಸ್ವತ್ತಿನ ವಿವರಗಳು</legend>
+        <div class="row">
+          <label for="fld05">ಆಸ್ತಿಯ ವಿಧ *</label>
+          <select id="fld05" name="fld05" required>
+            <option value="">-- ಆಯ್ಕೆ ಮಾಡಿ --</option>
+            <option value="P1">ಖಾಲಿ ನಿವೇಶನ</option>
+            <option value="P2">ಸ್ವತಂತ್ರ ಮನೆ</option>
+            <option value="P3">ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಫ್ಲ್ಯಾಟ್</option>
+            <option value="P4">ವಾಣಿಜ್ಯ ಕಟ್ಟಡ</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="fld06">ವಲಯ *</label>
+          <select id="fld06" name="fld06" required>
+            <option value="">-- ಆಯ್ಕೆ ಮಾಡಿ --</option>
+            <option value="Z1">ಪೂರ್ವ</option>
+            <option value="Z2">ಪಶ್ಚಿಮ</option>
+            <option value="Z3">ದಕ್ಷಿಣ</option>
+            <option value="Z4">ಮಹದೇವಪುರ</option>
+            <option value="Z5">ಯಲಹಂಕ</option>
+            <option value="Z6">ಬೊಮ್ಮನಹಳ್ಳಿ</option>
+            <option value="Z7">ರಾಜರಾಜೇಶ್ವರಿ ನಗರ</option>
+            <option value="Z8">ದಾಸರಹಳ್ಳಿ</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="fld07">ವಾರ್ಡ್ ಸಂಖ್ಯೆ *</label>
+          <input id="fld07" name="fld07" type="number" min="1" max="250" required>
+        </div>
+        <div class="row">
+          <label for="fld08">ಆಸ್ತಿ ಗುರುತಿನ ಸಂಖ್ಯೆ (ಪಿಐಡಿ) *</label>
+          <input id="fld08" name="fld08" type="text" pattern="[0-9]{3}-[0-9]{2}-[0-9]{4}" title="ಉದಾ: 085-12-0345" required>
+        </div>
+        <div class="row">
+          <label for="fld09">ಸ್ವತ್ತಿನ ಪೂರ್ಣ ವಿಳಾಸ *</label>
+          <textarea id="fld09" name="fld09" rows="3" maxlength="300" required></textarea>
+        </div>
+        <div class="row">
+          <label for="fld10">ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ) *</label>
+          <input id="fld10" name="fld10" type="number" min="100" max="100000" required>
+        </div>
+        <div class="row">
+          <label for="fld11">ಕಟ್ಟಡದ ಒಟ್ಟು ನಿರ್ಮಿತ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ)</label>
+          <input id="fld11" name="fld11" type="number" min="0" max="500000">
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend>ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು</legend>
+        <div class="row">
+          <label for="fld12">ಸ್ವಾಧೀನದ ವಿಧಾನ *</label>
+          <select id="fld12" name="fld12" required>
+            <option value="">-- ಆಯ್ಕೆ ಮಾಡಿ --</option>
+            <option value="A1">ಕ್ರಯ (ಖರೀದಿ)</option>
+            <option value="A2">ದಾನ</option>
+            <option value="A3">ಪಿತ್ರಾರ್ಜಿತ</option>
+            <option value="A4">ವಿಭಾಗ</option>
+          </select>
+        </div>
+        <div class="row">
+          <label for="fld13">ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರದ ಸಂಖ್ಯೆ *</label>
+          <input id="fld13" name="fld13" type="text" maxlength="40" required>
+        </div>
+        <div class="row">
+          <label for="fld14">ಕ್ರಯಪತ್ರ ನೋಂದಣಿ ದಿನಾಂಕ *</label>
+          <input id="fld14" name="fld14" type="date" required>
+        </div>
+        <div class="row">
+          <label for="fld15">ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ ಸಂಖ್ಯೆ *</label>
+          <input id="fld15" name="fld15" type="text" maxlength="40" required>
+        </div>
+        <div class="row">
+          <label for="fld16">ವಿದ್ಯುತ್ ಮೀಟರ್ ಆರ್.ಆರ್. ಸಂಖ್ಯೆ</label>
+          <input id="fld16" name="fld16" type="text" maxlength="40">
+        </div>
+      </fieldset>
+
+      <fieldset class="declaration">
+        <legend>ಘೋಷಣೆ</legend>
+        <input id="decl01" name="decl01" type="checkbox" data-declaration required>
+        <label for="decl01">ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ. *</label>
+      </fieldset>
+
+      <div id="form-error" class="error" hidden></div>
+      <button id="submit-btn" type="submit">ಅರ್ಜಿ ಸಲ್ಲಿಸಿ</button>
+    </form>
+
+    <section id="ack" class="ack" hidden>
+      <h3>ನಿಮ್ಮ ಅರ್ಜಿ ಯಶಸ್ವಿಯಾಗಿ ಸಲ್ಲಿಕೆಯಾಗಿದೆ</h3>
+      <p>ಅರ್ಜಿ ಸಂಖ್ಯೆ: <strong id="ack-number"></strong></p>
+      <p>ಮುಂದಿನ ಮಾಹಿತಿಗಾಗಿ ಈ ಸಂಖ್ಯೆಯನ್ನು ಉಳಿಸಿಕೊಳ್ಳಿ. ಸ್ಥಿತಿಯನ್ನು "ಅರ್ಜಿಯ ಸ್ಥಿತಿ" ಪುಟದಲ್ಲಿ ಪರಿಶೀಲಿಸಬಹುದು.</p>
+    </section>
+  </main>
+  <footer>ಅಣಕು ಪೋರ್ಟಲ್ – ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ · Demo only</footer>
+  <script src="portal.js"></script>
+</body>
+</html>

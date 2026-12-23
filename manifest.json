@@ -1,0 +1,17 @@
+{
+  "manifest_version": 3,
+  "name": "e-Khata Sahayak – Kannada portal agent",
+  "version": "1.0.0",
+  "description": "An agent that reads a Kannada e-Khata portal page, labels it in English, fills the form from your details, submits only on your click, and tracks the status.",
+  "action": { "default_title": "Open e-Khata Sahayak" },
+  "side_panel": { "default_path": "src/sidepanel.html" },
+  "background": { "service_worker": "src/background.js", "type": "module" },
+  "options_page": "src/options.html",
+  "permissions": ["sidePanel", "storage", "scripting", "alarms", "notifications"],
+  "host_permissions": [
+    "http://localhost:8787/*",
+    "http://127.0.0.1:8787/*",
+    "https://generativelanguage.googleapis.com/*"
+  ],
+  "icons": { "16": "icons/icon16.png", "48": "icons/icon48.png", "128": "icons/icon128.png" }
+}

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="kn">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ಅರ್ಜಿಯ ಸ್ಥಿತಿ – ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ (ಅಣಕು ಪೋರ್ಟಲ್)</title>
+  <link rel="stylesheet" href="portal.css">
+</head>
+<body>
+  <div class="mock-banner" role="note">
+    ಅಣಕು ಪೋರ್ಟಲ್ · MOCK PORTAL FOR A DEMO. This is not a government website and every value on it is fake.
+  </div>
+  <header class="site-header">
+    <div class="emblem" aria-hidden="true">ನ</div>
+    <div>
+      <h1>ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ</h1>
+      <p class="sub">ಕಂದಾಯ ವಿಭಾಗ · ಇ-ಖಾತಾ ಸೇವೆಗಳು</p>
+    </div>
+    <nav>
+      <a href="/">ಹೊಸ ಅರ್ಜಿ</a>
+      <a href="/status.html" aria-current="page">ಅರ್ಜಿಯ ಸ್ಥಿತಿ</a>
+    </nav>
+  </header>
+  <main>
+    <h2>ಇ-ಖಾತಾ ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಪರಿಶೀಲನೆ</h2>
+    <p class="notice" data-notice>ಅರ್ಜಿ ಸಂಖ್ಯೆಯನ್ನು ನಮೂದಿಸಿ (ಉದಾ: EK-2026-004211).</p>
+    <form id="status-form" class="inline">
+      <label for="app-no">ಅರ್ಜಿ ಸಂಖ್ಯೆ</label>
+      <input id="app-no" type="text" placeholder="EK-2026-004211">
+      <button type="submit">ಸ್ಥಿತಿ ಪರಿಶೀಲಿಸಿ</button>
+    </form>
+    <div id="status-error" class="error" hidden></div>
+    <section id="status-result" hidden>
+      <h3 id="status-title"></h3>
+      <p id="status-remarks"></p>
+      <ol id="status-timeline" class="timeline"></ol>
+    </section>
+  </main>
+  <footer>ಅಣಕು ಪೋರ್ಟಲ್ – ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ · Demo only</footer>
+  <script src="status.js"></script>
+</body>
+</html>
