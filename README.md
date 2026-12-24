@@ -55,20 +55,21 @@ Each tool has a clear name, a description, an argument schema (sent to Gemini an
 
 ## Which tools the agent used for each example
 
-From the run in [`logs/sample-scripted-run.md`](logs/sample-scripted-run.md) (see the note on logs below):
+From the real Gemini run in [`logs/live-gemini-3.5-flash-lite-2026-12-24T04-41-53-232Z.md`](logs/live-gemini-3.5-flash-lite-2026-12-24T04-41-53-232Z.md):
 
 | Example request | Tools, in order |
 |---|---|
-| "Fill my e-Khata application from my saved details." | `read_page` → `lookup_terms` → `show_english_labels` → `get_owner_profile` → `fill_fields` (zone and date fail) → `fill_fields` (fixed) → `submit_application` (stops: declaration not ticked) |
-| "I've read the declaration and ticked it. Please submit." | `submit_application` (you press Submit) → `watch_status` |
-| "What's the status of my application now?" | `check_status` → `lookup_terms` |
-| "What is this page asking for? Show English labels on the form." | `read_page` → `lookup_terms` → `show_english_labels` (in the live run) |
-| "Check the status of EK-2026-004211 and explain it in English." | `check_status` (in the live run) |
+| "What is this page asking for? Show English labels on the form." | `read_page` → `lookup_terms` → `show_english_labels` |
+| "Fill my e-Khata application from my saved details." | `get_owner_profile` → `fill_fields` → `submit_application` (stops: declaration not ticked) |
+| "I've read the declaration and ticked it. Please submit." | `submit_application` (the user confirms) → `watch_status` |
+| "What's the status of my application now?" | `check_status` |
+| "Check the status of EK-2026-004211 and explain it in English." | `check_status` |
 
 ## LLM logs
 
 - [`logs/sample-scripted-run.md`](logs/sample-scripted-run.md) / [`.json`](logs/sample-scripted-run.json): the whole demo through the **real** loop, tools, page and mock portal, but with a **scripted** model (`scripts/lib/scripted-model.js`) instead of Gemini. It shows the exact shape of a run: each step's full-history size, every call, every result, the user's confirmation.
-- `logs/live-*.md` / `.json`: real Gemini runs, made with `npm run live` (needs your key in `.env`).
+- [`logs/live-gemini-3.5-flash-lite-2026-12-24T04-41-53-232Z.md`](logs/live-gemini-3.5-flash-lite-2026-12-24T04-41-53-232Z.md) / [`.json`](logs/live-gemini-3.5-flash-lite-2026-12-24T04-41-53-232Z.json): a **real Gemini** run of the whole demo, made with `npm run live` (needs your key in `.env`). In these terminal runs the script plays the applicant: it ticks the mock declaration and confirms the submit.
+- [`logs/live-gemini-3.5-flash-lite-2026-12-24T04-39-17-655Z.md`](logs/live-gemini-3.5-flash-lite-2026-12-24T04-39-17-655Z.md) / [`.json`](logs/live-gemini-3.5-flash-lite-2026-12-24T04-39-17-655Z.json): another **real Gemini** run. Gemini returned a 503 during the fill request, so the next `submit_application` failed with the list of empty fields, and the agent used that error to call `fill_fields` and submit again.
 - In the extension, **⬇ Log** in the side panel downloads the full log of the current chat (system prompt, tool declarations, every event and the complete `contents` history sent to Gemini).
 
 ## Run it

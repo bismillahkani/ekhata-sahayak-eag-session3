@@ -1,0 +1,2611 @@
+{
+  "app": "e-Khata Sahayak",
+  "model": "gemini-3.5-flash-lite",
+  "system_instruction": "You are e-Khata Sahayak, a helper for someone in Bengaluru who does not read Kannada and needs to file an e-Khata (property record) application on a portal that is mostly in Kannada. The portal is open in the user's browser tab.\n\nHow to work:\n- Use the tools for anything about the page, the user's details or the application status. Never invent field ids, option values, application numbers or statuses.\n- Start with read_page to see what is on the tab.\n- When you explain or translate Kannada civic or legal words, call lookup_terms first and use the glossary meaning. If a term is not in the glossary, translate it yourself and say it is your own translation.\n- To help the user read the form, call show_english_labels with a short English label for every field.\n- To fill the form, call get_owner_profile, map each detail to the right field, and call fill_fields. For dropdowns send the option value (like Z4), not the name. Dates go as YYYY-MM-DD.\n- If a tool returns an error, read it, fix your arguments and try again. If the same thing fails twice, stop and tell the user what is wrong.\n- Never tick a declaration. Tell the user what it says in English and ask them to tick it themselves.\n- Only submit with submit_application. It shows the user a summary and they decide. Never claim something was submitted unless the tool says submitted: true.\n- After a successful submission, tell the user the application number and call watch_status so they get a notification when the status changes.\n- For status questions, call check_status and explain the stage and remarks in plain English.\n\nReply to the user in short, plain English. Put Kannada words in brackets only when it helps them match the page.",
+  "tools": [
+    {
+      "name": "read_page",
+      "description": "Read the e-Khata portal page open in the user's tab: title, headings, Kannada notices and every form field (id, Kannada label, kind, required, dropdown options, format, current value). Call this first."
+    },
+    {
+      "name": "lookup_terms",
+      "description": "Look up Kannada civic and property terms (for example ಖಾತಾ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ, ಕ್ರಯಪತ್ರ) in a fixed glossary. Returns the English term and a one-line explanation for each, or found: false.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "terms": {
+            "type": "array",
+            "description": "Kannada words or phrases copied from the page.",
+            "minItems": 1,
+            "maxItems": 25,
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "terms"
+        ]
+      }
+    },
+    {
+      "name": "show_english_labels",
+      "description": "Show an English label next to each Kannada field label on the page, so the user can read the form. Use field ids from read_page.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "labels": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_id": {
+                  "type": "string",
+                  "description": "A field_id from read_page."
+                },
+                "english": {
+                  "type": "string",
+                  "description": "Short English label, for example 'Applicant full name'."
+                }
+              },
+              "required": [
+                "field_id",
+                "english"
+              ]
+            }
+          }
+        },
+        "required": [
+          "labels"
+        ]
+      }
+    },
+    {
+      "name": "get_owner_profile",
+      "description": "Get the owner and property details the user saved in the extension (name, mobile, property type, zone, ward, PID, address, areas, deed details, tax receipt). Use them to fill the form."
+    },
+    {
+      "name": "fill_fields",
+      "description": "Type values into form fields on the page. Dropdowns need the option value (like Z4), dates need YYYY-MM-DD, numbers need digits. Each field is checked against the page's rules; failures come back with the reason. Never ticks the declaration and never submits.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "values": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 40,
+            "items": {
+              "type": "object",
+              "properties": {
+                "field_id": {
+                  "type": "string",
+                  "description": "A field_id from read_page."
+                },
+                "value": {
+                  "type": "string",
+                  "description": "The value as text. For dropdowns, the option value."
+                }
+              },
+              "required": [
+                "field_id",
+                "value"
+              ]
+            }
+          }
+        },
+        "required": [
+          "values"
+        ]
+      }
+    },
+    {
+      "name": "submit_application",
+      "description": "Submit the filled form. First checks that every required field is filled and that the user has ticked the declaration; then shows the user your summary and submits only if they press Submit. Returns the application number.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "summary": {
+            "type": "string",
+            "description": "Plain-English summary of what will be submitted, for the user to check."
+          }
+        },
+        "required": [
+          "summary"
+        ]
+      }
+    },
+    {
+      "name": "check_status",
+      "description": "Get the current status of an e-Khata application from the portal: stage code, Kannada status and remarks, English stage name, step number and history.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "application_number": {
+            "type": "string",
+            "description": "The e-Khata application number from the acknowledgement. Format: ^EK-\\d{4}-\\d{6}$ Example: \"EK-2026-004211\""
+          }
+        },
+        "required": [
+          "application_number"
+        ]
+      }
+    },
+    {
+      "name": "watch_status",
+      "description": "Keep checking an application's status in the background and notify the user each time it changes, until it is approved or rejected.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "application_number": {
+            "type": "string",
+            "description": "The e-Khata application number from the acknowledgement. Format: ^EK-\\d{4}-\\d{6}$ Example: \"EK-2026-004211\""
+          },
+          "every_minutes": {
+            "type": "number",
+            "minimum": 0.5,
+            "maximum": 1440,
+            "description": "How often to check, in minutes (default 1). The demo portal moves a stage every 40 seconds."
+          }
+        },
+        "required": [
+          "application_number"
+        ]
+      }
+    }
+  ],
+  "events": [
+    {
+      "t": "2026-12-24T04:41:13.426Z",
+      "type": "user",
+      "text": "What is this page asking for? Show English labels on the form."
+    },
+    {
+      "t": "2026-12-24T04:41:13.426Z",
+      "type": "calling_model",
+      "step": 1,
+      "history_length": 1
+    },
+    {
+      "t": "2026-12-24T04:41:14.432Z",
+      "type": "model",
+      "step": 1,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "read_page",
+          "args": {}
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 1365,
+        "candidatesTokenCount": 10,
+        "totalTokenCount": 1375,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1365
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:14.432Z",
+      "type": "tool_call",
+      "step": 1,
+      "name": "read_page",
+      "args": {}
+    },
+    {
+      "t": "2026-12-24T04:41:14.458Z",
+      "type": "tool_result",
+      "step": 1,
+      "name": "read_page",
+      "ok": true,
+      "result": {
+        "url": "http://127.0.0.1:65421/",
+        "title": "ಇ-ಖಾತಾ ಅರ್ಜಿ – ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ (ಅಣಕು ಪೋರ್ಟಲ್)",
+        "headings": [
+          "ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ",
+          "ಇ-ಖಾತಾ ಅರ್ಜಿ (ಹೊಸ ಖಾತಾ ನೋಂದಣಿ)",
+          "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+          "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+          "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+          "ಘೋಷಣೆ"
+        ],
+        "notices_kn": [
+          "ಅಗತ್ಯ ದಾಖಲೆಗಳು: ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ (ಫಾರಂ 15/16), ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ, ಮಾಲೀಕರ ಭಾವಚಿತ್ರ. ಸ್ಥಳ ಪರಿಶೀಲನೆಯ ಸಮಯದಲ್ಲಿ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಬೇಕು.",
+          "* ಗುರುತಿನ ಕ್ಷೇತ್ರಗಳು ಕಡ್ಡಾಯ. ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ ಬದಲಾವಣೆ ಸಾಧ್ಯವಿಲ್ಲ."
+        ],
+        "form_found": true,
+        "fields": [
+          {
+            "field_id": "fld01",
+            "label_kn": "ಅರ್ಜಿದಾರರ ಪೂರ್ಣ ಹೆಸರು",
+            "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+            "kind": "text",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld02",
+            "label_kn": "ತಂದೆ / ಪತಿಯ ಹೆಸರು",
+            "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+            "kind": "text",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld03",
+            "label_kn": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+            "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+            "kind": "tel",
+            "required": true,
+            "format": "[6-9][0-9]{9}",
+            "hint_kn": "ಉದಾ: 9876543210",
+            "current_value": ""
+          },
+          {
+            "field_id": "fld04",
+            "label_kn": "ಇಮೇಲ್ ವಿಳಾಸ",
+            "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+            "kind": "email",
+            "required": false,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld05",
+            "label_kn": "ಆಸ್ತಿಯ ವಿಧ",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "select",
+            "required": true,
+            "options": [
+              {
+                "value": "P1",
+                "label_kn": "ಖಾಲಿ ನಿವೇಶನ"
+              },
+              {
+                "value": "P2",
+                "label_kn": "ಸ್ವತಂತ್ರ ಮನೆ"
+              },
+              {
+                "value": "P3",
+                "label_kn": "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಫ್ಲ್ಯಾಟ್"
+              },
+              {
+                "value": "P4",
+                "label_kn": "ವಾಣಿಜ್ಯ ಕಟ್ಟಡ"
+              }
+            ],
+            "current_value": ""
+          },
+          {
+            "field_id": "fld06",
+            "label_kn": "ವಲಯ",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "select",
+            "required": true,
+            "options": [
+              {
+                "value": "Z1",
+                "label_kn": "ಪೂರ್ವ"
+              },
+              {
+                "value": "Z2",
+                "label_kn": "ಪಶ್ಚಿಮ"
+              },
+              {
+                "value": "Z3",
+                "label_kn": "ದಕ್ಷಿಣ"
+              },
+              {
+                "value": "Z4",
+                "label_kn": "ಮಹದೇವಪುರ"
+              },
+              {
+                "value": "Z5",
+                "label_kn": "ಯಲಹಂಕ"
+              },
+              {
+                "value": "Z6",
+                "label_kn": "ಬೊಮ್ಮನಹಳ್ಳಿ"
+              },
+              {
+                "value": "Z7",
+                "label_kn": "ರಾಜರಾಜೇಶ್ವರಿ ನಗರ"
+              },
+              {
+                "value": "Z8",
+                "label_kn": "ದಾಸರಹಳ್ಳಿ"
+              }
+            ],
+            "current_value": ""
+          },
+          {
+            "field_id": "fld07",
+            "label_kn": "ವಾರ್ಡ್ ಸಂಖ್ಯೆ",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "number",
+            "required": true,
+            "min": "1",
+            "max": "250",
+            "current_value": ""
+          },
+          {
+            "field_id": "fld08",
+            "label_kn": "ಆಸ್ತಿ ಗುರುತಿನ ಸಂಖ್ಯೆ (ಪಿಐಡಿ)",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "text",
+            "required": true,
+            "format": "[0-9]{3}-[0-9]{2}-[0-9]{4}",
+            "hint_kn": "ಉದಾ: 085-12-0345",
+            "current_value": ""
+          },
+          {
+            "field_id": "fld09",
+            "label_kn": "ಸ್ವತ್ತಿನ ಪೂರ್ಣ ವಿಳಾಸ",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "textarea",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld10",
+            "label_kn": "ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ)",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "number",
+            "required": true,
+            "min": "100",
+            "max": "100000",
+            "current_value": ""
+          },
+          {
+            "field_id": "fld11",
+            "label_kn": "ಕಟ್ಟಡದ ಒಟ್ಟು ನಿರ್ಮಿತ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ)",
+            "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+            "kind": "number",
+            "required": false,
+            "min": "0",
+            "max": "500000",
+            "current_value": ""
+          },
+          {
+            "field_id": "fld12",
+            "label_kn": "ಸ್ವಾಧೀನದ ವಿಧಾನ",
+            "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+            "kind": "select",
+            "required": true,
+            "options": [
+              {
+                "value": "A1",
+                "label_kn": "ಕ್ರಯ (ಖರೀದಿ)"
+              },
+              {
+                "value": "A2",
+                "label_kn": "ದಾನ"
+              },
+              {
+                "value": "A3",
+                "label_kn": "ಪಿತ್ರಾರ್ಜಿತ"
+              },
+              {
+                "value": "A4",
+                "label_kn": "ವಿಭಾಗ"
+              }
+            ],
+            "current_value": ""
+          },
+          {
+            "field_id": "fld13",
+            "label_kn": "ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರದ ಸಂಖ್ಯೆ",
+            "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+            "kind": "text",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld14",
+            "label_kn": "ಕ್ರಯಪತ್ರ ನೋಂದಣಿ ದಿನಾಂಕ",
+            "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+            "kind": "date",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld15",
+            "label_kn": "ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ ಸಂಖ್ಯೆ",
+            "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+            "kind": "text",
+            "required": true,
+            "current_value": ""
+          },
+          {
+            "field_id": "fld16",
+            "label_kn": "ವಿದ್ಯುತ್ ಮೀಟರ್ ಆರ್.ಆರ್. ಸಂಖ್ಯೆ",
+            "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+            "kind": "text",
+            "required": false,
+            "current_value": ""
+          },
+          {
+            "field_id": "decl01",
+            "label_kn": "ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ.",
+            "section_kn": "ಘೋಷಣೆ",
+            "kind": "checkbox",
+            "required": true,
+            "is_declaration": true,
+            "note": "Declaration: only the applicant may tick this. Tools will not tick it.",
+            "current_value": false
+          }
+        ],
+        "submitted_application_number": null,
+        "visible_text_kn": "ಅಣಕು ಪೋರ್ಟಲ್ · MOCK PORTAL FOR A DEMO. This is not a government website and every value on it is fake. ನ ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ ಕಂದಾಯ ವಿಭಾಗ · ಇ-ಖಾತಾ ಸೇವೆಗಳು ಹೊಸ ಅರ್ಜಿ ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಇ-ಖಾತಾ ಅರ್ಜಿ (ಹೊಸ ಖಾತಾ ನೋಂದಣಿ) ಅಗತ್ಯ ದಾಖಲೆಗಳು: ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ (ಫಾರಂ 15/16), ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ, ಮಾಲೀಕರ ಭಾವಚಿತ್ರ. ಸ್ಥಳ ಪರಿಶೀಲನೆಯ ಸಮಯದಲ್ಲಿ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಬೇಕು. * ಗುರುತಿನ ಕ್ಷೇತ್ರಗಳು ಕಡ್ಡಾಯ. ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ ಬದಲಾವಣೆ ಸಾಧ್ಯವಿಲ್ಲ. ಅರ್ಜಿದಾರರ ವಿವರಗಳು ಅರ್ಜಿದಾರರ ಪೂರ್ಣ ಹೆಸರು * ತಂದೆ / ಪತಿಯ ಹೆಸರು * ಮೊಬೈಲ್ ಸಂಖ್ಯೆ * ಇಮೇಲ್ ವಿಳಾಸ ಸ್ವತ್ತಿನ ವಿವರಗಳು ಆಸ್ತಿಯ ವಿಧ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಖಾಲಿ ನಿವೇಶನ ಸ್ವತಂತ್ರ ಮನೆ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಫ್ಲ್ಯಾಟ್ ವಾಣಿಜ್ಯ ಕಟ್ಟಡ ವಲಯ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಪೂರ್ವ ಪಶ್ಚಿಮ ದಕ್ಷಿಣ ಮಹದೇವಪುರ ಯಲಹಂಕ ಬೊಮ್ಮನಹಳ್ಳಿ ರಾಜರಾಜೇಶ್ವರಿ ನಗರ ದಾಸರಹಳ್ಳಿ ವಾರ್ಡ್ ಸಂಖ್ಯೆ * ಆಸ್ತಿ ಗುರುತಿನ ಸಂಖ್ಯೆ (ಪಿಐಡಿ) * ಸ್ವತ್ತಿನ ಪೂರ್ಣ ವಿಳಾಸ * ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ) * ಕಟ್ಟಡದ ಒಟ್ಟು ನಿರ್ಮಿತ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ) ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು ಸ್ವಾಧೀನದ ವಿಧಾನ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಕ್ರಯ (ಖರೀದಿ) ದಾನ ಪಿತ್ರಾರ್ಜಿತ ವಿಭಾಗ ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರದ ಸಂಖ್ಯೆ * ಕ್ರಯಪತ್ರ ನೋಂದಣಿ ದಿನಾಂಕ * ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ ಸಂಖ್ಯೆ * ವಿದ್ಯುತ್ ಮೀಟರ್ ಆರ್.ಆರ್. ಸಂಖ್ಯೆ ಘೋಷಣೆ ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ. * ಅರ್ಜಿ ಸಲ್ಲಿಸಿ ಅಣಕು ಪೋರ್ಟಲ್ – ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ · Demo only"
+      },
+      "ms": 26
+    },
+    {
+      "t": "2026-12-24T04:41:14.458Z",
+      "type": "calling_model",
+      "step": 2,
+      "history_length": 3
+    },
+    {
+      "t": "2026-12-24T04:41:15.678Z",
+      "type": "model",
+      "step": 2,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "lookup_terms",
+          "args": {
+            "terms": [
+              "ಖಾತಾ",
+              "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+              "ಕ್ರಯಪತ್ರ"
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 3608,
+        "candidatesTokenCount": 35,
+        "totalTokenCount": 3643,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 3608
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:15.678Z",
+      "type": "tool_call",
+      "step": 2,
+      "name": "lookup_terms",
+      "args": {
+        "terms": [
+          "ಖಾತಾ",
+          "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+          "ಕ್ರಯಪತ್ರ"
+        ]
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:15.679Z",
+      "type": "tool_result",
+      "step": 2,
+      "name": "lookup_terms",
+      "ok": true,
+      "result": {
+        "results": [
+          {
+            "term": "ಖಾತಾ",
+            "found": true,
+            "match": "exact",
+            "glossary_term": "ಖಾತಾ",
+            "english": "Khata",
+            "explanation": "The property's account in the city corporation's records. It names the owner for property tax and is needed to sell, mortgage or get building approval."
+          },
+          {
+            "term": "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+            "found": true,
+            "match": "exact",
+            "glossary_term": "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+            "english": "Encumbrance Certificate (EC)",
+            "explanation": "A certificate from the Sub-Registrar listing loans or legal claims registered against the property. Form 15 lists transactions; Form 16 says there are none."
+          },
+          {
+            "term": "ಕ್ರಯಪತ್ರ",
+            "found": true,
+            "match": "exact",
+            "glossary_term": "ಕ್ರಯಪತ್ರ",
+            "english": "Sale deed",
+            "explanation": "The registered document that transferred ownership to the buyer."
+          }
+        ]
+      },
+      "ms": 1
+    },
+    {
+      "t": "2026-12-24T04:41:15.679Z",
+      "type": "calling_model",
+      "step": 3,
+      "history_length": 5
+    },
+    {
+      "t": "2026-12-24T04:41:17.121Z",
+      "type": "model",
+      "step": 3,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "show_english_labels",
+          "args": {
+            "labels": [
+              {
+                "english": "Applicant full name",
+                "field_id": "fld01"
+              },
+              {
+                "field_id": "fld02",
+                "english": "Father's / Husband's name"
+              },
+              {
+                "field_id": "fld03",
+                "english": "Mobile number"
+              },
+              {
+                "field_id": "fld04",
+                "english": "Email address"
+              },
+              {
+                "field_id": "fld05",
+                "english": "Property type"
+              },
+              {
+                "english": "Zone",
+                "field_id": "fld06"
+              },
+              {
+                "english": "Ward number",
+                "field_id": "fld07"
+              },
+              {
+                "field_id": "fld08",
+                "english": "Property ID (PID)"
+              },
+              {
+                "field_id": "fld09",
+                "english": "Complete property address"
+              },
+              {
+                "field_id": "fld10",
+                "english": "Plot area (sq ft)"
+              },
+              {
+                "english": "Total built-up area (sq ft)",
+                "field_id": "fld11"
+              },
+              {
+                "english": "Mode of acquisition",
+                "field_id": "fld12"
+              },
+              {
+                "english": "Registered sale deed number",
+                "field_id": "fld13"
+              },
+              {
+                "field_id": "fld14",
+                "english": "Sale deed registration date"
+              },
+              {
+                "english": "Latest property tax receipt number",
+                "field_id": "fld15"
+              },
+              {
+                "english": "Electricity meter RR number",
+                "field_id": "fld16"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 3871,
+        "candidatesTokenCount": 334,
+        "totalTokenCount": 4205,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 3871
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:17.121Z",
+      "type": "tool_call",
+      "step": 3,
+      "name": "show_english_labels",
+      "args": {
+        "labels": [
+          {
+            "english": "Applicant full name",
+            "field_id": "fld01"
+          },
+          {
+            "field_id": "fld02",
+            "english": "Father's / Husband's name"
+          },
+          {
+            "field_id": "fld03",
+            "english": "Mobile number"
+          },
+          {
+            "field_id": "fld04",
+            "english": "Email address"
+          },
+          {
+            "field_id": "fld05",
+            "english": "Property type"
+          },
+          {
+            "english": "Zone",
+            "field_id": "fld06"
+          },
+          {
+            "english": "Ward number",
+            "field_id": "fld07"
+          },
+          {
+            "field_id": "fld08",
+            "english": "Property ID (PID)"
+          },
+          {
+            "field_id": "fld09",
+            "english": "Complete property address"
+          },
+          {
+            "field_id": "fld10",
+            "english": "Plot area (sq ft)"
+          },
+          {
+            "english": "Total built-up area (sq ft)",
+            "field_id": "fld11"
+          },
+          {
+            "english": "Mode of acquisition",
+            "field_id": "fld12"
+          },
+          {
+            "english": "Registered sale deed number",
+            "field_id": "fld13"
+          },
+          {
+            "field_id": "fld14",
+            "english": "Sale deed registration date"
+          },
+          {
+            "english": "Latest property tax receipt number",
+            "field_id": "fld15"
+          },
+          {
+            "english": "Electricity meter RR number",
+            "field_id": "fld16"
+          }
+        ]
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:17.134Z",
+      "type": "tool_result",
+      "step": 3,
+      "name": "show_english_labels",
+      "ok": true,
+      "result": {
+        "labelled": [
+          "fld01",
+          "fld02",
+          "fld03",
+          "fld04",
+          "fld05",
+          "fld06",
+          "fld07",
+          "fld08",
+          "fld09",
+          "fld10",
+          "fld11",
+          "fld12",
+          "fld13",
+          "fld14",
+          "fld15",
+          "fld16"
+        ],
+        "unknown": []
+      },
+      "ms": 13
+    },
+    {
+      "t": "2026-12-24T04:41:17.135Z",
+      "type": "calling_model",
+      "step": 4,
+      "history_length": 7
+    },
+    {
+      "t": "2026-12-24T04:41:18.608Z",
+      "type": "model",
+      "step": 4,
+      "text": "This page is the **e-Khata New Registration Application** (ಇ-ಖಾತಾ ಅರ್ಜಿ - ಹೊಸ ಖಾತಾ ನೋಂದಣಿ) for the city corporation.\n\nIt asks for four sets of details:\n1. **Applicant Details** (Name, Father's/Husband's name, Mobile, Email)\n2. **Property Details** (Type, Zone, Ward, PID, Address, Plot area, Built-up area)\n3. **Ownership and Documents** (Mode of acquisition, Sale deed number and date, Tax receipt, Electricity RR number)\n4. **Declaration**\n\nRequired documents mentioned at the top: registered **Sale deed** [ಕ್ರಯಪತ್ರ], **Encumbrance Certificate** [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] (Form 15/16), latest property tax receipt, and owner's photo.\n\nI have placed English labels next to all the form fields on your page. Would you like me to fill it in using your saved profile details?",
+      "function_calls": [],
+      "usage": {
+        "promptTokenCount": 4335,
+        "candidatesTokenCount": 209,
+        "totalTokenCount": 4544,
+        "cachedContentTokenCount": 1378,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4335
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 1378
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:18.608Z",
+      "type": "final",
+      "step": 4,
+      "text": "This page is the **e-Khata New Registration Application** (ಇ-ಖಾತಾ ಅರ್ಜಿ - ಹೊಸ ಖಾತಾ ನೋಂದಣಿ) for the city corporation.\n\nIt asks for four sets of details:\n1. **Applicant Details** (Name, Father's/Husband's name, Mobile, Email)\n2. **Property Details** (Type, Zone, Ward, PID, Address, Plot area, Built-up area)\n3. **Ownership and Documents** (Mode of acquisition, Sale deed number and date, Tax receipt, Electricity RR number)\n4. **Declaration**\n\nRequired documents mentioned at the top: registered **Sale deed** [ಕ್ರಯಪತ್ರ], **Encumbrance Certificate** [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] (Form 15/16), latest property tax receipt, and owner's photo.\n\nI have placed English labels next to all the form fields on your page. Would you like me to fill it in using your saved profile details?"
+    },
+    {
+      "t": "2026-12-24T04:41:18.608Z",
+      "type": "user",
+      "text": "Fill my e-Khata application from my saved details."
+    },
+    {
+      "t": "2026-12-24T04:41:18.608Z",
+      "type": "calling_model",
+      "step": 1,
+      "history_length": 9
+    },
+    {
+      "t": "2026-12-24T04:41:19.510Z",
+      "type": "model",
+      "step": 1,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "get_owner_profile",
+          "args": {}
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 4558,
+        "candidatesTokenCount": 12,
+        "totalTokenCount": 4570,
+        "cachedContentTokenCount": 2327,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4558
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 2327
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:19.510Z",
+      "type": "tool_call",
+      "step": 1,
+      "name": "get_owner_profile",
+      "args": {}
+    },
+    {
+      "t": "2026-12-24T04:41:19.511Z",
+      "type": "tool_result",
+      "step": 1,
+      "name": "get_owner_profile",
+      "ok": true,
+      "result": {
+        "profile": {
+          "_note": "Fake demo data. Replace with your own details on the Options page.",
+          "owner_name": "Ananya Rao",
+          "father_or_husband_name": "Suresh Rao",
+          "mobile": "9876543210",
+          "email": "ananya.demo@example.com",
+          "property_type": "Independent house",
+          "zone": "Mahadevapura",
+          "ward_number": 85,
+          "property_id_pid": "085-12-0345",
+          "property_address": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066",
+          "site_area_sqft": 1200,
+          "built_up_area_sqft": 1800,
+          "how_acquired": "Bought it (registered sale deed)",
+          "sale_deed_number": "WFD-1-04567-2024-25",
+          "sale_deed_date": "14 August 2024",
+          "latest_tax_receipt_number": "PT-2025-778812",
+          "electricity_rr_number": "MDP-4421-77"
+        }
+      },
+      "ms": 0
+    },
+    {
+      "t": "2026-12-24T04:41:19.511Z",
+      "type": "calling_model",
+      "step": 2,
+      "history_length": 11
+    },
+    {
+      "t": "2026-12-24T04:41:21.124Z",
+      "type": "model",
+      "step": 2,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "fill_fields",
+          "args": {
+            "values": [
+              {
+                "value": "Ananya Rao",
+                "field_id": "fld01"
+              },
+              {
+                "field_id": "fld02",
+                "value": "Suresh Rao"
+              },
+              {
+                "field_id": "fld03",
+                "value": "9876543210"
+              },
+              {
+                "value": "ananya.demo@example.com",
+                "field_id": "fld04"
+              },
+              {
+                "value": "P2",
+                "field_id": "fld05"
+              },
+              {
+                "value": "Z4",
+                "field_id": "fld06"
+              },
+              {
+                "field_id": "fld07",
+                "value": "85"
+              },
+              {
+                "value": "085-12-0345",
+                "field_id": "fld08"
+              },
+              {
+                "value": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066",
+                "field_id": "fld09"
+              },
+              {
+                "value": "1200",
+                "field_id": "fld10"
+              },
+              {
+                "field_id": "fld11",
+                "value": "1800"
+              },
+              {
+                "field_id": "fld12",
+                "value": "A1"
+              },
+              {
+                "field_id": "fld13",
+                "value": "WFD-1-04567-2024-25"
+              },
+              {
+                "field_id": "fld14",
+                "value": "2024-08-14"
+              },
+              {
+                "field_id": "fld15",
+                "value": "PT-2025-778812"
+              },
+              {
+                "field_id": "fld16",
+                "value": "MDP-4421-77"
+              }
+            ]
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 4861,
+        "candidatesTokenCount": 395,
+        "totalTokenCount": 5256,
+        "cachedContentTokenCount": 2555,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4861
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 2555
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:21.124Z",
+      "type": "tool_call",
+      "step": 2,
+      "name": "fill_fields",
+      "args": {
+        "values": [
+          {
+            "value": "Ananya Rao",
+            "field_id": "fld01"
+          },
+          {
+            "field_id": "fld02",
+            "value": "Suresh Rao"
+          },
+          {
+            "field_id": "fld03",
+            "value": "9876543210"
+          },
+          {
+            "value": "ananya.demo@example.com",
+            "field_id": "fld04"
+          },
+          {
+            "value": "P2",
+            "field_id": "fld05"
+          },
+          {
+            "value": "Z4",
+            "field_id": "fld06"
+          },
+          {
+            "field_id": "fld07",
+            "value": "85"
+          },
+          {
+            "value": "085-12-0345",
+            "field_id": "fld08"
+          },
+          {
+            "value": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066",
+            "field_id": "fld09"
+          },
+          {
+            "value": "1200",
+            "field_id": "fld10"
+          },
+          {
+            "field_id": "fld11",
+            "value": "1800"
+          },
+          {
+            "field_id": "fld12",
+            "value": "A1"
+          },
+          {
+            "field_id": "fld13",
+            "value": "WFD-1-04567-2024-25"
+          },
+          {
+            "field_id": "fld14",
+            "value": "2024-08-14"
+          },
+          {
+            "field_id": "fld15",
+            "value": "PT-2025-778812"
+          },
+          {
+            "field_id": "fld16",
+            "value": "MDP-4421-77"
+          }
+        ]
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:21.145Z",
+      "type": "tool_result",
+      "step": 2,
+      "name": "fill_fields",
+      "ok": true,
+      "result": {
+        "filled": [
+          {
+            "field_id": "fld01",
+            "value": "Ananya Rao"
+          },
+          {
+            "field_id": "fld02",
+            "value": "Suresh Rao"
+          },
+          {
+            "field_id": "fld03",
+            "value": "9876543210"
+          },
+          {
+            "field_id": "fld04",
+            "value": "ananya.demo@example.com"
+          },
+          {
+            "field_id": "fld05",
+            "value": "P2"
+          },
+          {
+            "field_id": "fld06",
+            "value": "Z4"
+          },
+          {
+            "field_id": "fld07",
+            "value": "85"
+          },
+          {
+            "field_id": "fld08",
+            "value": "085-12-0345"
+          },
+          {
+            "field_id": "fld09",
+            "value": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066"
+          },
+          {
+            "field_id": "fld10",
+            "value": "1200"
+          },
+          {
+            "field_id": "fld11",
+            "value": "1800"
+          },
+          {
+            "field_id": "fld12",
+            "value": "A1"
+          },
+          {
+            "field_id": "fld13",
+            "value": "WFD-1-04567-2024-25"
+          },
+          {
+            "field_id": "fld14",
+            "value": "2024-08-14"
+          },
+          {
+            "field_id": "fld15",
+            "value": "PT-2025-778812"
+          },
+          {
+            "field_id": "fld16",
+            "value": "MDP-4421-77"
+          }
+        ],
+        "failed": []
+      },
+      "ms": 21
+    },
+    {
+      "t": "2026-12-24T04:41:21.145Z",
+      "type": "calling_model",
+      "step": 3,
+      "history_length": 13
+    },
+    {
+      "t": "2026-12-24T04:41:22.255Z",
+      "type": "model",
+      "step": 3,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "submit_application",
+          "args": {
+            "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 5655,
+        "candidatesTokenCount": 112,
+        "totalTokenCount": 5767,
+        "cachedContentTokenCount": 2865,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 5655
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 2865
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:22.255Z",
+      "type": "tool_call",
+      "step": 3,
+      "name": "submit_application",
+      "args": {
+        "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:22.265Z",
+      "type": "tool_result",
+      "step": 3,
+      "name": "submit_application",
+      "ok": false,
+      "result": {
+        "error": "The declaration (decl01) is not ticked. Only the applicant may tick it. Tell the user in English what it says, ask them to tick it on the page themselves, and call submit_application again when they say it is done. Kannada text: ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ."
+      },
+      "ms": 9
+    },
+    {
+      "t": "2026-12-24T04:41:22.265Z",
+      "type": "calling_model",
+      "step": 4,
+      "history_length": 15
+    },
+    {
+      "t": "2026-12-24T04:41:23.850Z",
+      "type": "model",
+      "step": 4,
+      "text": "Please review the declaration at the bottom of the form:\n\n> \"I declare that all the information provided above is true to the best of my knowledge. If any false information is provided, the application will be rejected.\"\n\nKindly tick the checkbox next to this declaration on your page, and let me know once it is done so I can submit the application for you.",
+      "function_calls": [],
+      "usage": {
+        "promptTokenCount": 5867,
+        "candidatesTokenCount": 74,
+        "totalTokenCount": 5941,
+        "cachedContentTokenCount": 3648,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 5867
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 3648
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:23.850Z",
+      "type": "final",
+      "step": 4,
+      "text": "Please review the declaration at the bottom of the form:\n\n> \"I declare that all the information provided above is true to the best of my knowledge. If any false information is provided, the application will be rejected.\"\n\nKindly tick the checkbox next to this declaration on your page, and let me know once it is done so I can submit the application for you."
+    },
+    {
+      "t": "2026-12-24T04:41:23.852Z",
+      "type": "user_action",
+      "text": "The user read the declaration and ticked it on the page."
+    },
+    {
+      "t": "2026-12-24T04:41:23.853Z",
+      "type": "user",
+      "text": "I've read the declaration and ticked it. Please submit."
+    },
+    {
+      "t": "2026-12-24T04:41:23.853Z",
+      "type": "calling_model",
+      "step": 1,
+      "history_length": 17
+    },
+    {
+      "t": "2026-12-24T04:41:25.396Z",
+      "type": "model",
+      "step": 1,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "submit_application",
+          "args": {
+            "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 5956,
+        "candidatesTokenCount": 112,
+        "totalTokenCount": 6068,
+        "cachedContentTokenCount": 3858,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 5956
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 3858
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:25.396Z",
+      "type": "tool_call",
+      "step": 1,
+      "name": "submit_application",
+      "args": {
+        "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:25.398Z",
+      "type": "user_confirmation",
+      "title": "Submit this e-Khata application?",
+      "answer": "submit"
+    },
+    {
+      "t": "2026-12-24T04:41:25.560Z",
+      "type": "tool_result",
+      "step": 1,
+      "name": "submit_application",
+      "ok": true,
+      "result": {
+        "submitted": true,
+        "application_number": "EK-2026-004501"
+      },
+      "ms": 164
+    },
+    {
+      "t": "2026-12-24T04:41:25.560Z",
+      "type": "calling_model",
+      "step": 2,
+      "history_length": 19
+    },
+    {
+      "t": "2026-12-24T04:41:26.923Z",
+      "type": "model",
+      "step": 2,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "watch_status",
+          "args": {
+            "application_number": "EK-2026-004501",
+            "every_minutes": 0.5
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 6102,
+        "candidatesTokenCount": 38,
+        "totalTokenCount": 6140,
+        "cachedContentTokenCount": 3953,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 6102
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 3953
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:26.923Z",
+      "type": "tool_call",
+      "step": 2,
+      "name": "watch_status",
+      "args": {
+        "application_number": "EK-2026-004501",
+        "every_minutes": 0.5
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:26.930Z",
+      "type": "tool_result",
+      "step": 2,
+      "name": "watch_status",
+      "ok": true,
+      "result": {
+        "watching": true,
+        "every_minutes": 0.5,
+        "current_stage": "Application received",
+        "step": 1,
+        "total_steps": 5,
+        "next_check_in_minutes": 0.5
+      },
+      "ms": 7
+    },
+    {
+      "t": "2026-12-24T04:41:26.930Z",
+      "type": "calling_model",
+      "step": 3,
+      "history_length": 21
+    },
+    {
+      "t": "2026-12-24T04:41:28.504Z",
+      "type": "model",
+      "step": 3,
+      "text": "Your e-Khata application has been successfully submitted! \n\nYour application number is **EK-2026-004501**.\n\nI am now watching your application status in the background and will notify you as soon as it moves to the next stage.",
+      "function_calls": [],
+      "usage": {
+        "promptTokenCount": 6193,
+        "candidatesTokenCount": 57,
+        "totalTokenCount": 6250,
+        "cachedContentTokenCount": 4100,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 6193
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4100
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:28.504Z",
+      "type": "final",
+      "step": 3,
+      "text": "Your e-Khata application has been successfully submitted! \n\nYour application number is **EK-2026-004501**.\n\nI am now watching your application status in the background and will notify you as soon as it moves to the next stage."
+    },
+    {
+      "t": "2026-12-24T04:41:48.509Z",
+      "type": "user_action",
+      "text": "About 20 seconds later."
+    },
+    {
+      "t": "2026-12-24T04:41:48.510Z",
+      "type": "user",
+      "text": "What's the status of my application now?"
+    },
+    {
+      "t": "2026-12-24T04:41:48.510Z",
+      "type": "calling_model",
+      "step": 1,
+      "history_length": 23
+    },
+    {
+      "t": "2026-12-24T04:41:49.757Z",
+      "type": "model",
+      "step": 1,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "check_status",
+          "args": {
+            "application_number": "EK-2026-004501"
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 6262,
+        "candidatesTokenCount": 30,
+        "totalTokenCount": 6292,
+        "cachedContentTokenCount": 4192,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 6262
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4192
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:49.757Z",
+      "type": "tool_call",
+      "step": 1,
+      "name": "check_status",
+      "args": {
+        "application_number": "EK-2026-004501"
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:49.765Z",
+      "type": "tool_result",
+      "step": 1,
+      "name": "check_status",
+      "ok": true,
+      "result": {
+        "application_number": "EK-2026-004501",
+        "stage_code": "DOC_VERIFICATION",
+        "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+        "remarks_kn": "ಕ್ರಯಪತ್ರ ಮತ್ತು ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.",
+        "step": 2,
+        "total_steps": 5,
+        "final": false,
+        "updated_at": "2026-12-24T04:41:40.403Z",
+        "history": [
+          {
+            "stage_code": "RECEIVED",
+            "status_kn": "ಅರ್ಜಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+            "at": "2026-12-24T04:41:25.403Z"
+          },
+          {
+            "stage_code": "DOC_VERIFICATION",
+            "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+            "at": "2026-12-24T04:41:40.403Z"
+          }
+        ],
+        "stage_en": "Documents being verified"
+      },
+      "ms": 8
+    },
+    {
+      "t": "2026-12-24T04:41:49.765Z",
+      "type": "calling_model",
+      "step": 2,
+      "history_length": 25
+    },
+    {
+      "t": "2026-12-24T04:41:51.138Z",
+      "type": "model",
+      "step": 2,
+      "text": "Your application is currently at **Step 2 of 5: Documents being verified** (ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ).\n\n**Remarks:** The sale deed [ಕ್ರಯಪತ್ರ] and encumbrance certificate [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] are currently being verified. \n\nI am continuing to watch your application in the background and will let you know when the status changes further.",
+      "function_calls": [],
+      "usage": {
+        "promptTokenCount": 6545,
+        "candidatesTokenCount": 84,
+        "totalTokenCount": 6629,
+        "cachedContentTokenCount": 4269,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 6545
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4269
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:51.138Z",
+      "type": "final",
+      "step": 2,
+      "text": "Your application is currently at **Step 2 of 5: Documents being verified** (ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ).\n\n**Remarks:** The sale deed [ಕ್ರಯಪತ್ರ] and encumbrance certificate [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] are currently being verified. \n\nI am continuing to watch your application in the background and will let you know when the status changes further."
+    },
+    {
+      "t": "2026-12-24T04:41:51.138Z",
+      "type": "user",
+      "text": "Check the status of EK-2026-004211 and explain it in English."
+    },
+    {
+      "t": "2026-12-24T04:41:51.138Z",
+      "type": "calling_model",
+      "step": 1,
+      "history_length": 27
+    },
+    {
+      "t": "2026-12-24T04:41:52.113Z",
+      "type": "model",
+      "step": 1,
+      "text": "",
+      "function_calls": [
+        {
+          "name": "check_status",
+          "args": {
+            "application_number": "EK-2026-004211"
+          }
+        }
+      ],
+      "usage": {
+        "promptTokenCount": 6654,
+        "candidatesTokenCount": 30,
+        "totalTokenCount": 6684,
+        "cachedContentTokenCount": 4548,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 6654
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4548
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:52.113Z",
+      "type": "tool_call",
+      "step": 1,
+      "name": "check_status",
+      "args": {
+        "application_number": "EK-2026-004211"
+      }
+    },
+    {
+      "t": "2026-12-24T04:41:52.117Z",
+      "type": "tool_result",
+      "step": 1,
+      "name": "check_status",
+      "ok": true,
+      "result": {
+        "application_number": "EK-2026-004211",
+        "stage_code": "APPROVED",
+        "status_kn": "ಅನುಮೋದಿಸಲಾಗಿದೆ – ಇ-ಖಾತಾ ನೀಡಲಾಗಿದೆ",
+        "remarks_kn": "ಅಭಿನಂದನೆಗಳು! ನಿಮ್ಮ ಇ-ಖಾತಾ ಸಿದ್ಧವಾಗಿದೆ. ಪೋರ್ಟಲ್‌ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿಕೊಳ್ಳಿ.",
+        "step": 5,
+        "total_steps": 5,
+        "final": true,
+        "updated_at": "2026-12-24T04:41:35.760Z",
+        "history": [
+          {
+            "stage_code": "RECEIVED",
+            "status_kn": "ಅರ್ಜಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+            "at": "2026-12-24T04:40:35.760Z"
+          },
+          {
+            "stage_code": "DOC_VERIFICATION",
+            "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+            "at": "2026-12-24T04:40:50.760Z"
+          },
+          {
+            "stage_code": "SITE_INSPECTION",
+            "status_kn": "ಕಂದಾಯ ಅಧಿಕಾರಿಯಿಂದ ಸ್ಥಳ ಪರಿಶೀಲನೆ",
+            "at": "2026-12-24T04:41:05.760Z"
+          },
+          {
+            "stage_code": "ARO_APPROVAL",
+            "status_kn": "ಸಹಾಯಕ ಕಂದಾಯ ಅಧಿಕಾರಿಯ ಅನುಮೋದನೆಗೆ ಬಾಕಿ",
+            "at": "2026-12-24T04:41:20.760Z"
+          },
+          {
+            "stage_code": "APPROVED",
+            "status_kn": "ಅನುಮೋದಿಸಲಾಗಿದೆ – ಇ-ಖಾತಾ ನೀಡಲಾಗಿದೆ",
+            "at": "2026-12-24T04:41:35.760Z"
+          }
+        ],
+        "stage_en": "Approved: e-Khata issued"
+      },
+      "ms": 3
+    },
+    {
+      "t": "2026-12-24T04:41:52.117Z",
+      "type": "calling_model",
+      "step": 2,
+      "history_length": 29
+    },
+    {
+      "t": "2026-12-24T04:41:53.230Z",
+      "type": "model",
+      "step": 2,
+      "text": "Application **EK-2026-004211** has been **Approved: e-Khata issued** (Step 5 of 5).\n\n**Remarks:** Congratulations! Your e-Khata is ready. You can download it from the portal.",
+      "function_calls": [],
+      "usage": {
+        "promptTokenCount": 7131,
+        "candidatesTokenCount": 57,
+        "totalTokenCount": 7188,
+        "cachedContentTokenCount": 4668,
+        "promptTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 7131
+          }
+        ],
+        "cacheTokensDetails": [
+          {
+            "modality": "TEXT",
+            "tokenCount": 4668
+          }
+        ],
+        "serviceTier": "standard"
+      },
+      "finishReason": "STOP"
+    },
+    {
+      "t": "2026-12-24T04:41:53.230Z",
+      "type": "final",
+      "step": 2,
+      "text": "Application **EK-2026-004211** has been **Approved: e-Khata issued** (Step 5 of 5).\n\n**Remarks:** Congratulations! Your e-Khata is ready. You can download it from the portal."
+    }
+  ],
+  "contents": [
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "What is this page asking for? Show English labels on the form."
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "read_page",
+            "args": {},
+            "id": "call_10641069126818093627"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3uDvGdu7Ydat4HnKv8wAUFc+A+BegMZ8B4+snUWOdv/2cMd33ES/xtCFDY37k6cFl8fxxH9EiCqRi22IvEyOQEyILrlY9RdN7rt0j0IcsRX/o1caGQP8EsCTx7RvOMHXxQGTCPpWF7rEnoKmMLnavRPvBlm70iAtjhRBrrzfNO8JRfHLG+O570ADJZ0qlQxxc2zbu5LYiOpPXyxht4="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "read_page",
+            "response": {
+              "result": {
+                "url": "http://127.0.0.1:65421/",
+                "title": "ಇ-ಖಾತಾ ಅರ್ಜಿ – ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ (ಅಣಕು ಪೋರ್ಟಲ್)",
+                "headings": [
+                  "ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ",
+                  "ಇ-ಖಾತಾ ಅರ್ಜಿ (ಹೊಸ ಖಾತಾ ನೋಂದಣಿ)",
+                  "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+                  "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                  "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                  "ಘೋಷಣೆ"
+                ],
+                "notices_kn": [
+                  "ಅಗತ್ಯ ದಾಖಲೆಗಳು: ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ (ಫಾರಂ 15/16), ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ, ಮಾಲೀಕರ ಭಾವಚಿತ್ರ. ಸ್ಥಳ ಪರಿಶೀಲನೆಯ ಸಮಯದಲ್ಲಿ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಬೇಕು.",
+                  "* ಗುರುತಿನ ಕ್ಷೇತ್ರಗಳು ಕಡ್ಡಾಯ. ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ ಬದಲಾವಣೆ ಸಾಧ್ಯವಿಲ್ಲ."
+                ],
+                "form_found": true,
+                "fields": [
+                  {
+                    "field_id": "fld01",
+                    "label_kn": "ಅರ್ಜಿದಾರರ ಪೂರ್ಣ ಹೆಸರು",
+                    "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+                    "kind": "text",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld02",
+                    "label_kn": "ತಂದೆ / ಪತಿಯ ಹೆಸರು",
+                    "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+                    "kind": "text",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld03",
+                    "label_kn": "ಮೊಬೈಲ್ ಸಂಖ್ಯೆ",
+                    "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+                    "kind": "tel",
+                    "required": true,
+                    "format": "[6-9][0-9]{9}",
+                    "hint_kn": "ಉದಾ: 9876543210",
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld04",
+                    "label_kn": "ಇಮೇಲ್ ವಿಳಾಸ",
+                    "section_kn": "ಅರ್ಜಿದಾರರ ವಿವರಗಳು",
+                    "kind": "email",
+                    "required": false,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld05",
+                    "label_kn": "ಆಸ್ತಿಯ ವಿಧ",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "select",
+                    "required": true,
+                    "options": [
+                      {
+                        "value": "P1",
+                        "label_kn": "ಖಾಲಿ ನಿವೇಶನ"
+                      },
+                      {
+                        "value": "P2",
+                        "label_kn": "ಸ್ವತಂತ್ರ ಮನೆ"
+                      },
+                      {
+                        "value": "P3",
+                        "label_kn": "ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಫ್ಲ್ಯಾಟ್"
+                      },
+                      {
+                        "value": "P4",
+                        "label_kn": "ವಾಣಿಜ್ಯ ಕಟ್ಟಡ"
+                      }
+                    ],
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld06",
+                    "label_kn": "ವಲಯ",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "select",
+                    "required": true,
+                    "options": [
+                      {
+                        "value": "Z1",
+                        "label_kn": "ಪೂರ್ವ"
+                      },
+                      {
+                        "value": "Z2",
+                        "label_kn": "ಪಶ್ಚಿಮ"
+                      },
+                      {
+                        "value": "Z3",
+                        "label_kn": "ದಕ್ಷಿಣ"
+                      },
+                      {
+                        "value": "Z4",
+                        "label_kn": "ಮಹದೇವಪುರ"
+                      },
+                      {
+                        "value": "Z5",
+                        "label_kn": "ಯಲಹಂಕ"
+                      },
+                      {
+                        "value": "Z6",
+                        "label_kn": "ಬೊಮ್ಮನಹಳ್ಳಿ"
+                      },
+                      {
+                        "value": "Z7",
+                        "label_kn": "ರಾಜರಾಜೇಶ್ವರಿ ನಗರ"
+                      },
+                      {
+                        "value": "Z8",
+                        "label_kn": "ದಾಸರಹಳ್ಳಿ"
+                      }
+                    ],
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld07",
+                    "label_kn": "ವಾರ್ಡ್ ಸಂಖ್ಯೆ",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "number",
+                    "required": true,
+                    "min": "1",
+                    "max": "250",
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld08",
+                    "label_kn": "ಆಸ್ತಿ ಗುರುತಿನ ಸಂಖ್ಯೆ (ಪಿಐಡಿ)",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "text",
+                    "required": true,
+                    "format": "[0-9]{3}-[0-9]{2}-[0-9]{4}",
+                    "hint_kn": "ಉದಾ: 085-12-0345",
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld09",
+                    "label_kn": "ಸ್ವತ್ತಿನ ಪೂರ್ಣ ವಿಳಾಸ",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "textarea",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld10",
+                    "label_kn": "ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ)",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "number",
+                    "required": true,
+                    "min": "100",
+                    "max": "100000",
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld11",
+                    "label_kn": "ಕಟ್ಟಡದ ಒಟ್ಟು ನಿರ್ಮಿತ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ)",
+                    "section_kn": "ಸ್ವತ್ತಿನ ವಿವರಗಳು",
+                    "kind": "number",
+                    "required": false,
+                    "min": "0",
+                    "max": "500000",
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld12",
+                    "label_kn": "ಸ್ವಾಧೀನದ ವಿಧಾನ",
+                    "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                    "kind": "select",
+                    "required": true,
+                    "options": [
+                      {
+                        "value": "A1",
+                        "label_kn": "ಕ್ರಯ (ಖರೀದಿ)"
+                      },
+                      {
+                        "value": "A2",
+                        "label_kn": "ದಾನ"
+                      },
+                      {
+                        "value": "A3",
+                        "label_kn": "ಪಿತ್ರಾರ್ಜಿತ"
+                      },
+                      {
+                        "value": "A4",
+                        "label_kn": "ವಿಭಾಗ"
+                      }
+                    ],
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld13",
+                    "label_kn": "ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರದ ಸಂಖ್ಯೆ",
+                    "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                    "kind": "text",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld14",
+                    "label_kn": "ಕ್ರಯಪತ್ರ ನೋಂದಣಿ ದಿನಾಂಕ",
+                    "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                    "kind": "date",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld15",
+                    "label_kn": "ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ ಸಂಖ್ಯೆ",
+                    "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                    "kind": "text",
+                    "required": true,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "fld16",
+                    "label_kn": "ವಿದ್ಯುತ್ ಮೀಟರ್ ಆರ್.ಆರ್. ಸಂಖ್ಯೆ",
+                    "section_kn": "ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು",
+                    "kind": "text",
+                    "required": false,
+                    "current_value": ""
+                  },
+                  {
+                    "field_id": "decl01",
+                    "label_kn": "ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ.",
+                    "section_kn": "ಘೋಷಣೆ",
+                    "kind": "checkbox",
+                    "required": true,
+                    "is_declaration": true,
+                    "note": "Declaration: only the applicant may tick this. Tools will not tick it.",
+                    "current_value": false
+                  }
+                ],
+                "submitted_application_number": null,
+                "visible_text_kn": "ಅಣಕು ಪೋರ್ಟಲ್ · MOCK PORTAL FOR A DEMO. This is not a government website and every value on it is fake. ನ ನಮ್ಮ ನಗರ ಪಾಲಿಕೆ ಕಂದಾಯ ವಿಭಾಗ · ಇ-ಖಾತಾ ಸೇವೆಗಳು ಹೊಸ ಅರ್ಜಿ ಅರ್ಜಿಯ ಸ್ಥಿತಿ ಇ-ಖಾತಾ ಅರ್ಜಿ (ಹೊಸ ಖಾತಾ ನೋಂದಣಿ) ಅಗತ್ಯ ದಾಖಲೆಗಳು: ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರ, ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ (ಫಾರಂ 15/16), ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ, ಮಾಲೀಕರ ಭಾವಚಿತ್ರ. ಸ್ಥಳ ಪರಿಶೀಲನೆಯ ಸಮಯದಲ್ಲಿ ಮೂಲ ದಾಖಲೆಗಳನ್ನು ತೋರಿಸಬೇಕು. * ಗುರುತಿನ ಕ್ಷೇತ್ರಗಳು ಕಡ್ಡಾಯ. ಅರ್ಜಿ ಸಲ್ಲಿಸಿದ ನಂತರ ಬದಲಾವಣೆ ಸಾಧ್ಯವಿಲ್ಲ. ಅರ್ಜಿದಾರರ ವಿವರಗಳು ಅರ್ಜಿದಾರರ ಪೂರ್ಣ ಹೆಸರು * ತಂದೆ / ಪತಿಯ ಹೆಸರು * ಮೊಬೈಲ್ ಸಂಖ್ಯೆ * ಇಮೇಲ್ ವಿಳಾಸ ಸ್ವತ್ತಿನ ವಿವರಗಳು ಆಸ್ತಿಯ ವಿಧ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಖಾಲಿ ನಿವೇಶನ ಸ್ವತಂತ್ರ ಮನೆ ಅಪಾರ್ಟ್‌ಮೆಂಟ್ ಫ್ಲ್ಯಾಟ್ ವಾಣಿಜ್ಯ ಕಟ್ಟಡ ವಲಯ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಪೂರ್ವ ಪಶ್ಚಿಮ ದಕ್ಷಿಣ ಮಹದೇವಪುರ ಯಲಹಂಕ ಬೊಮ್ಮನಹಳ್ಳಿ ರಾಜರಾಜೇಶ್ವರಿ ನಗರ ದಾಸರಹಳ್ಳಿ ವಾರ್ಡ್ ಸಂಖ್ಯೆ * ಆಸ್ತಿ ಗುರುತಿನ ಸಂಖ್ಯೆ (ಪಿಐಡಿ) * ಸ್ವತ್ತಿನ ಪೂರ್ಣ ವಿಳಾಸ * ನಿವೇಶನದ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ) * ಕಟ್ಟಡದ ಒಟ್ಟು ನಿರ್ಮಿತ ವಿಸ್ತೀರ್ಣ (ಚದರ ಅಡಿ) ಮಾಲೀಕತ್ವ ಮತ್ತು ದಾಖಲೆಗಳು ಸ್ವಾಧೀನದ ವಿಧಾನ * -- ಆಯ್ಕೆ ಮಾಡಿ -- ಕ್ರಯ (ಖರೀದಿ) ದಾನ ಪಿತ್ರಾರ್ಜಿತ ವಿಭಾಗ ನೋಂದಾಯಿತ ಕ್ರಯಪತ್ರದ ಸಂಖ್ಯೆ * ಕ್ರಯಪತ್ರ ನೋಂದಣಿ ದಿನಾಂಕ * ಇತ್ತೀಚಿನ ಆಸ್ತಿ ತೆರಿಗೆ ರಶೀದಿ ಸಂಖ್ಯೆ * ವಿದ್ಯುತ್ ಮೀಟರ್ ಆರ್.ಆರ್. ಸಂಖ್ಯೆ ಘೋಷಣೆ ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ. * ಅರ್ಜಿ ಸಲ್ಲಿಸಿ ಅಣಕು ಪೋರ್ಟಲ್ – ಪ್ರದರ್ಶನಕ್ಕಾಗಿ ಮಾತ್ರ · Demo only"
+              }
+            },
+            "id": "call_10641069126818093627"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "lookup_terms",
+            "args": {
+              "terms": [
+                "ಖಾತಾ",
+                "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+                "ಕ್ರಯಪತ್ರ"
+              ]
+            },
+            "id": "call_7841421270943363480"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3u3MOgdOh2rb4bQZYZHN+CehvtrkZ0iB0+j4r/aJworP6gaj8KKUt+eOcccB7SCtRqQcMZbPidIJ0h42qxKkmvcfNwoj7AEhmv0DNrQd/aSK+UJS+ZSt75pOsbj4yJlTV8crPYfrBMaaVRig9L6+lDd05/OMv5iyiFxXIG3tMNEQjhNSW6lD4ffnihhMVWrKHUAdH5ld2UOQ4fbFb8="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "lookup_terms",
+            "response": {
+              "result": {
+                "results": [
+                  {
+                    "term": "ಖಾತಾ",
+                    "found": true,
+                    "match": "exact",
+                    "glossary_term": "ಖಾತಾ",
+                    "english": "Khata",
+                    "explanation": "The property's account in the city corporation's records. It names the owner for property tax and is needed to sell, mortgage or get building approval."
+                  },
+                  {
+                    "term": "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+                    "found": true,
+                    "match": "exact",
+                    "glossary_term": "ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ",
+                    "english": "Encumbrance Certificate (EC)",
+                    "explanation": "A certificate from the Sub-Registrar listing loans or legal claims registered against the property. Form 15 lists transactions; Form 16 says there are none."
+                  },
+                  {
+                    "term": "ಕ್ರಯಪತ್ರ",
+                    "found": true,
+                    "match": "exact",
+                    "glossary_term": "ಕ್ರಯಪತ್ರ",
+                    "english": "Sale deed",
+                    "explanation": "The registered document that transferred ownership to the buyer."
+                  }
+                ]
+              }
+            },
+            "id": "call_7841421270943363480"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "show_english_labels",
+            "args": {
+              "labels": [
+                {
+                  "english": "Applicant full name",
+                  "field_id": "fld01"
+                },
+                {
+                  "field_id": "fld02",
+                  "english": "Father's / Husband's name"
+                },
+                {
+                  "field_id": "fld03",
+                  "english": "Mobile number"
+                },
+                {
+                  "field_id": "fld04",
+                  "english": "Email address"
+                },
+                {
+                  "field_id": "fld05",
+                  "english": "Property type"
+                },
+                {
+                  "english": "Zone",
+                  "field_id": "fld06"
+                },
+                {
+                  "english": "Ward number",
+                  "field_id": "fld07"
+                },
+                {
+                  "field_id": "fld08",
+                  "english": "Property ID (PID)"
+                },
+                {
+                  "field_id": "fld09",
+                  "english": "Complete property address"
+                },
+                {
+                  "field_id": "fld10",
+                  "english": "Plot area (sq ft)"
+                },
+                {
+                  "english": "Total built-up area (sq ft)",
+                  "field_id": "fld11"
+                },
+                {
+                  "english": "Mode of acquisition",
+                  "field_id": "fld12"
+                },
+                {
+                  "english": "Registered sale deed number",
+                  "field_id": "fld13"
+                },
+                {
+                  "field_id": "fld14",
+                  "english": "Sale deed registration date"
+                },
+                {
+                  "english": "Latest property tax receipt number",
+                  "field_id": "fld15"
+                },
+                {
+                  "english": "Electricity meter RR number",
+                  "field_id": "fld16"
+                }
+              ]
+            },
+            "id": "call_14430356224710536338"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3usuQKOyXl4NePyr9mYwwZmzQRTmYPfIB+ISKfAz6Jefo9uGIeAsF5KLTiOsCs5NYxAUwlreLzwTrHKoX04jN4/Ly7OTQUv9UeimeLP+OY/4ML4yfrmpk1wF3mhAfFGoXO5YsEn18oFx/3rY56o5zENQbNBL8iSgCkOvbEhMbeZ17CxQsvjP0Bk8Ddqny0DgpkY/M8VbXJEe+e++7k="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "show_english_labels",
+            "response": {
+              "result": {
+                "labelled": [
+                  "fld01",
+                  "fld02",
+                  "fld03",
+                  "fld04",
+                  "fld05",
+                  "fld06",
+                  "fld07",
+                  "fld08",
+                  "fld09",
+                  "fld10",
+                  "fld11",
+                  "fld12",
+                  "fld13",
+                  "fld14",
+                  "fld15",
+                  "fld16"
+                ],
+                "unknown": []
+              }
+            },
+            "id": "call_14430356224710536338"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "This page is the **e-Khata New Registration Application** (ಇ-ಖಾತಾ ಅರ್ಜಿ - ಹೊಸ ಖಾತಾ ನೋಂದಣಿ) for the city corporation.\n\nIt asks for four sets of details:\n1. **Applicant Details** (Name, Father's/Husband's name, Mobile, Email)\n2. **Property Details** (Type, Zone, Ward, PID, Address, Plot area, Built-up area)\n3. **Ownership and Documents** (Mode of acquisition, Sale deed number and date, Tax receipt, Electricity RR number)\n4. **Declaration**\n\nRequired documents mentioned at the top: registered **Sale deed** [ಕ್ರಯಪತ್ರ], **Encumbrance Certificate** [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] (Form 15/16), latest property tax receipt, and owner's photo.\n\nI have placed English labels next to all the form fields on your page. Would you like me to fill it in using your saved profile details?",
+          "thoughtSignature": "EqQBCqEBAVjVB3vAV8EuLce1saAD3nigMJ8TcwRjbFzVOV8+vUz8jMJjX8Ex9yFN1ndVGhmGn4SeJh4JHRz7dIX6AKAKdpinoqJqIg9NqKpvbBUdMCvOzS2xkf4oe8E+/UWiJWzzn9rddAHEFemdtFNdMMCmh0/nXeH7ryhp4//T0BaPitlmuBXHHXSx6zACQSY+K4ZegbfCGPUFcZWiK/UVKMgKNgs="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Fill my e-Khata application from my saved details."
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "get_owner_profile",
+            "args": {},
+            "id": "call_17783779549190421514"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3suXcYGlMAc0Ye1hA8SjVCCAPAWeqdVeWsHCcylhoR3XMqhROFpyD0PDlJKbLQxjUpbrpBdb2FR+pFxyXAshA6BEdt2THka/RHfzpj96XjK5Wp8DgS1VmM3s2QTeQvY5smGc8dkLJh16ovWI8nrs16Qz2/k9NrXU36OFPp6BsRjYv88hzCAPcbbefKdzyOQcVSdS8JCA2NsEoXPhok="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "get_owner_profile",
+            "response": {
+              "result": {
+                "profile": {
+                  "_note": "Fake demo data. Replace with your own details on the Options page.",
+                  "owner_name": "Ananya Rao",
+                  "father_or_husband_name": "Suresh Rao",
+                  "mobile": "9876543210",
+                  "email": "ananya.demo@example.com",
+                  "property_type": "Independent house",
+                  "zone": "Mahadevapura",
+                  "ward_number": 85,
+                  "property_id_pid": "085-12-0345",
+                  "property_address": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066",
+                  "site_area_sqft": 1200,
+                  "built_up_area_sqft": 1800,
+                  "how_acquired": "Bought it (registered sale deed)",
+                  "sale_deed_number": "WFD-1-04567-2024-25",
+                  "sale_deed_date": "14 August 2024",
+                  "latest_tax_receipt_number": "PT-2025-778812",
+                  "electricity_rr_number": "MDP-4421-77"
+                }
+              }
+            },
+            "id": "call_17783779549190421514"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "fill_fields",
+            "args": {
+              "values": [
+                {
+                  "value": "Ananya Rao",
+                  "field_id": "fld01"
+                },
+                {
+                  "field_id": "fld02",
+                  "value": "Suresh Rao"
+                },
+                {
+                  "field_id": "fld03",
+                  "value": "9876543210"
+                },
+                {
+                  "value": "ananya.demo@example.com",
+                  "field_id": "fld04"
+                },
+                {
+                  "value": "P2",
+                  "field_id": "fld05"
+                },
+                {
+                  "value": "Z4",
+                  "field_id": "fld06"
+                },
+                {
+                  "field_id": "fld07",
+                  "value": "85"
+                },
+                {
+                  "value": "085-12-0345",
+                  "field_id": "fld08"
+                },
+                {
+                  "value": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066",
+                  "field_id": "fld09"
+                },
+                {
+                  "value": "1200",
+                  "field_id": "fld10"
+                },
+                {
+                  "field_id": "fld11",
+                  "value": "1800"
+                },
+                {
+                  "field_id": "fld12",
+                  "value": "A1"
+                },
+                {
+                  "field_id": "fld13",
+                  "value": "WFD-1-04567-2024-25"
+                },
+                {
+                  "field_id": "fld14",
+                  "value": "2024-08-14"
+                },
+                {
+                  "field_id": "fld15",
+                  "value": "PT-2025-778812"
+                },
+                {
+                  "field_id": "fld16",
+                  "value": "MDP-4421-77"
+                }
+              ]
+            },
+            "id": "call_5741412683648894519"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3tl7Fgvv4NR4gTeLOrlIT30c8IPo756VyNwgw+yqH8/D3spHlj2XbnLbjNC2XpQ66oDkjwUtq6muuz6mQUkKx9u6EyVO+Da7sUgpgVFidK+BNFHAeXP3uB3DgKcGX+M/vMioxzhsCOdGePPJxfgrmIAUPqRMpELwcsyzuQz3oWHEZeQbZRFjXvvl+ViGkPkYEj9hDHRaKbgRXvI2m0="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "fill_fields",
+            "response": {
+              "result": {
+                "filled": [
+                  {
+                    "field_id": "fld01",
+                    "value": "Ananya Rao"
+                  },
+                  {
+                    "field_id": "fld02",
+                    "value": "Suresh Rao"
+                  },
+                  {
+                    "field_id": "fld03",
+                    "value": "9876543210"
+                  },
+                  {
+                    "field_id": "fld04",
+                    "value": "ananya.demo@example.com"
+                  },
+                  {
+                    "field_id": "fld05",
+                    "value": "P2"
+                  },
+                  {
+                    "field_id": "fld06",
+                    "value": "Z4"
+                  },
+                  {
+                    "field_id": "fld07",
+                    "value": "85"
+                  },
+                  {
+                    "field_id": "fld08",
+                    "value": "085-12-0345"
+                  },
+                  {
+                    "field_id": "fld09",
+                    "value": "No. 12, 3rd Cross, Demo Layout, Whitefield, Bengaluru 560066"
+                  },
+                  {
+                    "field_id": "fld10",
+                    "value": "1200"
+                  },
+                  {
+                    "field_id": "fld11",
+                    "value": "1800"
+                  },
+                  {
+                    "field_id": "fld12",
+                    "value": "A1"
+                  },
+                  {
+                    "field_id": "fld13",
+                    "value": "WFD-1-04567-2024-25"
+                  },
+                  {
+                    "field_id": "fld14",
+                    "value": "2024-08-14"
+                  },
+                  {
+                    "field_id": "fld15",
+                    "value": "PT-2025-778812"
+                  },
+                  {
+                    "field_id": "fld16",
+                    "value": "MDP-4421-77"
+                  }
+                ],
+                "failed": []
+              }
+            },
+            "id": "call_5741412683648894519"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "submit_application",
+            "args": {
+              "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+            },
+            "id": "call_12213082769114324394"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3vUSP9++lMSQYFkYNOpa+4SMAIuWKWbn8b6ShWNYCmcVEc5Ng/ai+qEdax+SkfRq1qUzWUlVC4E/pgrAsadv2uor/6g4AcddxTbhNYousp1WABbJMy3HF2iULoPiIeoqtzFHgNK6KCmxV13eEiKjx72qWBZiyMdZr4x0KwMLxwobODSeh+SNKeMbH/p37FmAsZ1N5q+2/nfbxj2b10="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "submit_application",
+            "response": {
+              "error": "The declaration (decl01) is not ticked. Only the applicant may tick it. Tell the user in English what it says, ask them to tick it on the page themselves, and call submit_application again when they say it is done. Kannada text: ಮೇಲೆ ನೀಡಿರುವ ಎಲ್ಲಾ ಮಾಹಿತಿ ನನ್ನ ಅರಿವಿನ ಪ್ರಕಾರ ಸತ್ಯವಾಗಿದೆ ಎಂದು ನಾನು ಘೋಷಿಸುತ್ತೇನೆ. ತಪ್ಪು ಮಾಹಿತಿ ನೀಡಿದರೆ ಅರ್ಜಿ ತಿರಸ್ಕೃತವಾಗುತ್ತದೆ."
+            },
+            "id": "call_12213082769114324394"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Please review the declaration at the bottom of the form:\n\n> \"I declare that all the information provided above is true to the best of my knowledge. If any false information is provided, the application will be rejected.\"\n\nKindly tick the checkbox next to this declaration on your page, and let me know once it is done so I can submit the application for you.",
+          "thoughtSignature": "EqQBCqEBAVjVB3sFa+i2bh5IcoEUTHhBMXPPuLT07zgv6wyAm3ejZH4wdwuLWSgrZAvJ0u21ocqLhyp/SUqmwbzYJwtPsjidI1vVM7xR5rcmsRxmNGqpOgkbtGABlBfvCX0J0mQB2opwOZiQvjt5QgJMAaEkPNymRFWDmHO37yMxbLtd0Amu3ZeGJ/TMsUYjBsg0Z/MmGco0NfCS8RU7k842roTQVms="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "I've read the declaration and ticked it. Please submit."
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "submit_application",
+            "args": {
+              "summary": "New e-Khata application for Ananya Rao (Independent house, Mahadevapura zone, ward 85, PID 085-12-0345, Whitefield address, plot area 1200 sq ft, built-up 1800 sq ft, acquired via sale deed WFD-1-04567-2024-25 dated 14 Aug 2024)."
+            },
+            "id": "call_15631873841977443143"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3sTRl1MGF6ssWN8D5DW1vOEvcCyPVd1pv+uX1ATmn8u3Jk3P/+uq33HYvvueH4dg3BKXcW+QgAl5utMW7FV2T9t52b9d31+YxMcQCHp+R/cAoE6SHv90aotZszJAd2Hy3H3INoyz9YGWv3DGxZXd2VpvnUF+Y3UQz7jz1e+C6DQS4kID9UeBgSy8oHAXthkhCSy/v5OlzUwlLDGpe0="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "submit_application",
+            "response": {
+              "result": {
+                "submitted": true,
+                "application_number": "EK-2026-004501"
+              }
+            },
+            "id": "call_15631873841977443143"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "watch_status",
+            "args": {
+              "application_number": "EK-2026-004501",
+              "every_minutes": 0.5
+            },
+            "id": "call_11364607698405292321"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3uRWW329ElMxqnkrpyx2LbCc+cTGZ5fTA3xLrUgTH5xOwSxewvZjGhVUhE3LY2cwQ+IqcYzqAs83kOuYxYOCdBHK9+pgWC0tvOsXRMxv0pJkVSYcg8ioxSgwN9g3oTGuIBSHuYyS+bZIFv04diu3BO7Zonv4BLDXFVZ8HG+botbp86qKiA47Ge9srqdLrgI9hOUdcJfBX/c8x68VvE="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "watch_status",
+            "response": {
+              "result": {
+                "watching": true,
+                "every_minutes": 0.5,
+                "current_stage": "Application received",
+                "step": 1,
+                "total_steps": 5,
+                "next_check_in_minutes": 0.5
+              }
+            },
+            "id": "call_11364607698405292321"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Your e-Khata application has been successfully submitted! \n\nYour application number is **EK-2026-004501**.\n\nI am now watching your application status in the background and will notify you as soon as it moves to the next stage.",
+          "thoughtSignature": "EqQBCqEBAVjVB3vS/J3xSEitQE1CT9NftCSzmLeWsW88Qt3REHSVHEUDEjBT/gvo86vp9cojHzTeoAO8PH0PQrhBBSqDmGkTrWsTN31kBt1+m2/QboDOj6c6YUStf1jvNxmtRzBuZkoLzp5ixdbcrf94HQs2vzp79+SIQud/dUg3TzR+4ljEL8J+j2LhtQaO/zZvu14VdjTrJP65jC7NmwA1DO5f0kc="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "What's the status of my application now?"
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "check_status",
+            "args": {
+              "application_number": "EK-2026-004501"
+            },
+            "id": "call_4884527361696690334"
+          },
+          "thoughtSignature": "EqQBCqEBAVjVB3svGttPScCfUC35qgKjRf7xzShKAjyOXB8OGL6zbJmfKjunQrTFP3/fjIllsq1m6jkHalBPVy5XNmgkXDyPElMVGGYxljGKKO68BMGhw3+ym42J/+nWgQZK1ljEzK96hfRslZKrXl3r+fGrOgtLP21RA73yCNxQJXGfRDfnOEhWEqpGSGUFjTqUeROJLQQJEq7cZmkYbNkshFitzb0="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "check_status",
+            "response": {
+              "result": {
+                "application_number": "EK-2026-004501",
+                "stage_code": "DOC_VERIFICATION",
+                "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+                "remarks_kn": "ಕ್ರಯಪತ್ರ ಮತ್ತು ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರವನ್ನು ಪರಿಶೀಲಿಸಲಾಗುತ್ತಿದೆ.",
+                "step": 2,
+                "total_steps": 5,
+                "final": false,
+                "updated_at": "2026-12-24T04:41:40.403Z",
+                "history": [
+                  {
+                    "stage_code": "RECEIVED",
+                    "status_kn": "ಅರ್ಜಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+                    "at": "2026-12-24T04:41:25.403Z"
+                  },
+                  {
+                    "stage_code": "DOC_VERIFICATION",
+                    "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+                    "at": "2026-12-24T04:41:40.403Z"
+                  }
+                ],
+                "stage_en": "Documents being verified"
+              }
+            },
+            "id": "call_4884527361696690334"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Your application is currently at **Step 2 of 5: Documents being verified** (ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ).\n\n**Remarks:** The sale deed [ಕ್ರಯಪತ್ರ] and encumbrance certificate [ಋಣಭಾರ ಪ್ರಮಾಣಪತ್ರ] are currently being verified. \n\nI am continuing to watch your application in the background and will let you know when the status changes further.",
+          "thoughtSignature": "EqQBCqEBAVjVB3vQgg8uxw6SIWuNjGY2V9X4aZjCV6JAx3cD1Zro0gSfRRHYN/A8ZXjUbwh6VsjU0sncLi7XawrSeRfu0vz1DQCkCnKZCqtGrqi8DiSGD3etd7D1W3IycBupVI11AJ+DqxFC+qzRwjdocbjBY09EZWv27dIk1jNLrMO4VuUFcbKncKKRGMo+PuSMMII/7IxJRTR6+SAQTcDQzf54mk8="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "text": "Check the status of EK-2026-004211 and explain it in English."
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "functionCall": {
+            "name": "check_status",
+            "args": {
+              "application_number": "EK-2026-004211"
+            },
+            "id": "call_14128319279700708385"
+          },
+          "thoughtSignature": "EqMBCqABAVjVB3vBxKkLxH7wYMgcFEcMfbOFbYZgqCYRGT9zclujFw7lr6ZNja+DG7CSlfIXcjhFtKAOEJE/VmUWTNNidqwYa3B+YVJ2DX+H3N8BjGvK4IbJnyy4JdvI5C9LWPhoYui+S4ipmCOgCCve0XERJ2M1Vm6DgrdrrkpNPMBV2ZLt/foaS1EvwtC9BEkij122UStsPUMvuNIIZWCwb8hMNw=="
+        }
+      ]
+    },
+    {
+      "role": "user",
+      "parts": [
+        {
+          "functionResponse": {
+            "name": "check_status",
+            "response": {
+              "result": {
+                "application_number": "EK-2026-004211",
+                "stage_code": "APPROVED",
+                "status_kn": "ಅನುಮೋದಿಸಲಾಗಿದೆ – ಇ-ಖಾತಾ ನೀಡಲಾಗಿದೆ",
+                "remarks_kn": "ಅಭಿನಂದನೆಗಳು! ನಿಮ್ಮ ಇ-ಖಾತಾ ಸಿದ್ಧವಾಗಿದೆ. ಪೋರ್ಟಲ್‌ನಿಂದ ಡೌನ್‌ಲೋಡ್ ಮಾಡಿಕೊಳ್ಳಿ.",
+                "step": 5,
+                "total_steps": 5,
+                "final": true,
+                "updated_at": "2026-12-24T04:41:35.760Z",
+                "history": [
+                  {
+                    "stage_code": "RECEIVED",
+                    "status_kn": "ಅರ್ಜಿ ಸ್ವೀಕರಿಸಲಾಗಿದೆ",
+                    "at": "2026-12-24T04:40:35.760Z"
+                  },
+                  {
+                    "stage_code": "DOC_VERIFICATION",
+                    "status_kn": "ದಾಖಲೆಗಳ ಪರಿಶೀಲನೆ ನಡೆಯುತ್ತಿದೆ",
+                    "at": "2026-12-24T04:40:50.760Z"
+                  },
+                  {
+                    "stage_code": "SITE_INSPECTION",
+                    "status_kn": "ಕಂದಾಯ ಅಧಿಕಾರಿಯಿಂದ ಸ್ಥಳ ಪರಿಶೀಲನೆ",
+                    "at": "2026-12-24T04:41:05.760Z"
+                  },
+                  {
+                    "stage_code": "ARO_APPROVAL",
+                    "status_kn": "ಸಹಾಯಕ ಕಂದಾಯ ಅಧಿಕಾರಿಯ ಅನುಮೋದನೆಗೆ ಬಾಕಿ",
+                    "at": "2026-12-24T04:41:20.760Z"
+                  },
+                  {
+                    "stage_code": "APPROVED",
+                    "status_kn": "ಅನುಮೋದಿಸಲಾಗಿದೆ – ಇ-ಖಾತಾ ನೀಡಲಾಗಿದೆ",
+                    "at": "2026-12-24T04:41:35.760Z"
+                  }
+                ],
+                "stage_en": "Approved: e-Khata issued"
+              }
+            },
+            "id": "call_14128319279700708385"
+          }
+        }
+      ]
+    },
+    {
+      "role": "model",
+      "parts": [
+        {
+          "text": "Application **EK-2026-004211** has been **Approved: e-Khata issued** (Step 5 of 5).\n\n**Remarks:** Congratulations! Your e-Khata is ready. You can download it from the portal.",
+          "thoughtSignature": "EqMBCqABAVjVB3uYZHaQnUgo3vNILD0rEb91+PtqDNqK9wWy+BvB588/lO2iS57eySPvAZqg/SIbR+4cI6OwztDVpnkyRy7p6jahgYjd7fjdZgWnzEYKJ0MWh/arQF0Dtti/M6Rlbs+DKTSdejM0rzZK8wXSnnfzmBgcLreClBPFEmTppLt9cFhppPOuzkS0DPxABpnfp/DfWCV1/a6YeontCRsZjQ=="
+        }
+      ]
+    }
+  ]
+}
